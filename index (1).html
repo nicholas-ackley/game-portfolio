@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nick's Portfolio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --gold: #f8d870;
+      --dark: #1a1a2e;
+      --ui-bg: rgba(10, 10, 30, 0.93);
+      --ui-border: #f8d870;
+      --white: #f0f0f0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #5b8dd9;
+      font-family: 'Press Start 2P', monospace;
+      image-rendering: pixelated;
+      cursor: none;
+    }
+
+    #custom-cursor {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      background: white;
+      border: 2px solid #000;
+      box-shadow: 2px 2px 0 #000;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-3px, -3px);
+      transition: background 0.1s;
+    }
+
+    #custom-cursor.interact {
+      background: var(--gold);
+    }
+
+    #scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      pointer-events: none;
+      background: repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0, 0, 0, 0.06) 2px, rgba(0, 0, 0, 0.06) 4px);
+    }
+
+    #vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 499;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+    }
+
+    #c {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 14px 18px;
+      z-index: 200;
+      pointer-events: none;
+    }
+
+    #hud-name {
+      font-size: 13px;
+      color: #fff;
+      text-shadow: 2px 2px 0 #000, -1px 0 0 #000, 0 -1px 0 #000;
+      line-height: 1.8;
+    }
+
+    #hud-name span {
+      color: var(--gold);
+    }
+
+    #hud-season {
+      background: var(--ui-bg);
+      border: 2px solid var(--ui-border);
+      padding: 8px 14px;
+      color: var(--gold);
+      font-size: 8px;
+      line-height: 2.2;
+      text-align: center;
+    }
+
+    /* Interact prompt */
+    #interact-prompt {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -190px);
+      background: var(--ui-bg);
+      border: 2px solid var(--ui-border);
+      color: var(--gold);
+      font-size: 8px;
+      padding: 7px 14px;
+      z-index: 200;
+      pointer-events: none;
+      display: none;
+      animation: bounce 0.5s ease infinite alternate;
+    }
+
+    @keyframes bounce {
+      from {
+        transform: translate(-50%, -190px)
+      }
+
+      to {
+        transform: translate(-50%, -202px)
+      }
+    }
+
+    #interact-prompt.show {
+      display: block;
+    }
+
+    /* Dialog */
+    #dialog {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(720px, 93vw);
+      background: var(--ui-bg);
+      border: 3px solid var(--ui-border);
+      padding: 20px 24px 18px;
+      z-index: 300;
+      display: none;
+      animation: dialog-pop 0.12s ease;
+    }
+
+    @keyframes dialog-pop {
+      from {
+        transform: translateX(-50%) scaleY(0.3);
+        opacity: 0
+      }
+
+      to {
+        transform: translateX(-50%) scaleY(1);
+        opacity: 1
+      }
+    }
+
+    #dialog.show {
+      display: block;
+    }
+
+    #dialog-header {
+      color: var(--gold);
+      font-size: 9px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #333;
+      padding-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* #dialog-body {
+      font-family: 'VT323', monospace;
+      font-size: 22px;
+      color: var(--white);
+      line-height: 1.6;
+      min-height: 60px;
+    } */
+
+    #dialog-body {
+      font-family: 'VT323', monospace;
+      font-size: 20px;
+      color: var(--white);
+      line-height: 1.6;
+      min-height: 60px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    #dialog-footer {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #dialog-close {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      color: #555;
+      cursor: pointer;
+      border: 1px solid #333;
+      background: transparent;
+      padding: 6px 10px;
+      pointer-events: all;
+      transition: color 0.1s, border-color 0.1s;
+    }
+
+    #dialog-close:hover {
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+
+    #dialog-arrow {
+      color: var(--gold);
+      font-size: 13px;
+      animation: blink 0.65s step-end infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0
+      }
+    }
+
+    /* Nav */
+    #nav {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 200;
+    }
+
+    .nav-btn {
+      background: var(--ui-bg);
+      border: 2px solid var(--ui-border);
+      color: var(--white);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 9px 13px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: background 0.1s, color 0.1s, transform 0.08s;
+    }
+
+    .nav-btn:hover {
+      background: var(--ui-border);
+      color: #000;
+      transform: translateY(-3px);
+    }
+
+    .nav-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Controls */
+    #controls-hint {
+      position: fixed;
+      bottom: 22px;
+      right: 18px;
+      background: var(--ui-bg);
+      border: 2px solid #333;
+      padding: 10px 14px;
+      color: #666;
+      font-size: 7px;
+      line-height: 2.4;
+      z-index: 200;
+      pointer-events: none;
+    }
+
+    #controls-hint span {
+      color: var(--gold);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="custom-cursor"></div>
+  <div id="scanlines"></div>
+  <div id="vignette"></div>
+  <canvas id="c"></canvas>
+
+  <div id="hud">
+    <div id="hud-name">Nick<br><span>CS Student</span><br>@ UT DALLAS '26</div>
+    <div id="hud-season">
+      <div>⚘ SPRING Y1</div>
+      <div id="hud-time">8:00 AM</div>
+    </div>
+  </div>
+
+  <div id="interact-prompt">[ E ] TALK</div>
+
+  <div id="dialog">
+    <div id="dialog-header"><span id="dialog-title">STRANGER</span><span id="dialog-icon">💬</span></div>
+    <div id="dialog-body"></div>
+    <div id="dialog-footer">
+      <button id="dialog-close" onclick="closeDialog()">[ ESC ] CLOSE</button>
+      <span id="dialog-arrow">▼</span>
+    </div>
+  </div>
+
+  <div id="nav">
+    <button class="nav-btn" onclick="openSection('about')">ABOUT</button>
+    <button class="nav-btn" onclick="openSection('projects')">PROJECTS</button>
+    <button class="nav-btn" onclick="openSection('skills')">SKILLS</button>
+    <button class="nav-btn" onclick="openSection('contact')">CONTACT</button>
+  </div>
+
+  <div id="controls-hint">
+    <div><span>← →</span> WALK</div>
+    <div><span>↑ / SPACE</span> JUMP</div>
+    <div><span>E</span> INTERACT</div>
+    <div><span>ESC</span> CLOSE</div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════
+    // SETUP
+    // ═══════════════════════════════════════════════
+    const c = document.getElementById('c');
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    let W, H;
+    function resize() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; ctx.imageSmoothingEnabled = false; }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // ═══════════════════════════════════════════════
+    // DIALOGUE DATA
+    // ═══════════════════════════════════════════════
+    const DIALOGUES = {
+      about: {
+        title: '👤  NICK — ABOUT ME', icon: '🌾',
+        text: `Hi! I'm Nick, a CS undergrad at UT Dallas\n(project Grad Dec. 2026).\n\nI've interned @ McKesson \nwhere I optimized backend services to process and manage healthcare datasets. \nSWE @ Traver Connect \nDeveloped responsive frontend features using React to display lead and appointment data through interactive dashboards. `
+      },
+      projects: {
+        title: '🗂  PROJECTS', icon: '⚙',
+        html: true,
+        text: '',
+      },
+      skills: {
+        title: '⚔  SKILLS & TECH', icon: '📊',
+        text: `LANGUAGES ·  Python  JS  Java  C#  R  SQL\n\nFRAMEWORKS ·  React  Node.js  Express\n\nCLOUD / DATA ·  AWS  PostgreSQL  Spark\n\nTOOLS ·  Git  Linux  Visual Studio`
+      },
+      contact: {
+        title: '✉  CONTACT NICK', icon: '📬',
+        text: `I'm actively seeking SWE internships\nfor Summer 2026!\n\n📧  nya210002@utdallas.edu\n💼  https://www.linkedin.com/in/nicholas-ackley/\n🐙  https://github.com/nicholas-ackley\n\nOpen to full-time roles starting late 2026.`
+      }
+    };
+
+    function openSection(id) {
+      const d = DIALOGUES[id];
+      if (!d) return;
+      document.getElementById('dialog-title').textContent = d.title;
+      document.getElementById('dialog-icon').textContent = d.icon;
+      if (id === 'projects') {
+        document.getElementById('dialog-body').innerHTML = buildProjectsHTML();
+      } else {
+        document.getElementById('dialog-body').innerHTML = d.text.replace(/\n/g, '<br>');
+      }
+      document.getElementById('dialog').classList.add('show');
+      dialogOpen = true;
+    }
+
+    function buildProjectsHTML() {
+      const projects = [
+        { icon: '📁', title: 'Skybloom', desc: 'A 2D exploring game created from scratch with Godot Engine and GD Script. Currently developing original sprites and developing game mechanics' },
+        { icon: '☁', title: 'Toyota Search Engine', desc: 'Developed a Search engine system using a Multinomial Logit regression model to match users with optimal cars based on their preferences and demographic inputs. Built a Python backend pipeline to preprocess data, perform feature engineering, and apply maximum likelihood estimation with regularization for accurate and interpretable predictions.' },
+        { icon: '⚙', title: 'Terminal Chat', desc: 'Simple client-server chat project, written in Python using sockets and TCP for my Computer Networks final project' },
+        { icon: '📚', title: 'Spotify Wrapped ', desc: 'A dashboard using Spotifys API to display user listening statistics and trends and updates live to see statistics as you listen' },
+        { icon: '🧠', title: 'x86 Assembly Game ', desc: 'A Math matching game in MIPS assembly using the MARS assembler. Implemented a simple random problem generation, memory management, and user input handling' },
+      ];
+      const cards = projects.map(p => `
+    <div style="border:2px solid #f8d870;padding:10px 12px;background:rgba(255,255,255,0.04);">
+      <div style="color:#f8d870;font-family:'Press Start 2P',monospace;font-size:6px;margin-bottom:8px;letter-spacing:1px;">${p.icon} ${p.title}</div>
+      <div style="font-family:'VT323',monospace;font-size:18px;color:#f0f0f0;line-height:1.4;">${p.desc}</div>
+    </div>
+  `).join('');
+      return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${cards}</div>`;
+    }
+    function closeDialog() {
+      document.getElementById('dialog').classList.remove('show');
+      dialogOpen = false;
+    }
+
+    // ═══════════════════════════════════════════════
+    // GAME TIME
+    // ═══════════════════════════════════════════════
+    let gameMin = 360; // 6 AM start
+    const MINS_PER_SEC = 1.5;
+    let lastT = performance.now();
+
+    function tickTime(now) {
+      const dt = (now - lastT) / 1000;
+      lastT = now;
+      gameMin = (gameMin + dt * MINS_PER_SEC) % 1440;
+      const h = Math.floor(gameMin / 60) % 24;
+      const m = Math.floor(gameMin % 60);
+      const ap = h < 12 ? 'AM' : 'PM';
+      document.getElementById('hud-time').textContent =
+        `${h % 12 || 12}:${String(m).padStart(2, '0')} ${ap}`;
+    }
+
+    function skyRGB() {
+      const stops = [
+        [0, [14, 14, 38]],
+        [300, [14, 14, 38]],
+        [360, [80, 60, 140]],
+        [420, [210, 100, 45]],
+        [480, [91, 141, 217]],
+        [720, [60, 140, 255]],
+        [1080, [205, 105, 38]],
+        [1160, [55, 28, 82]],
+        [1210, [14, 14, 38]],
+        [1440, [14, 14, 38]],
+      ];
+      const t = gameMin;
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (t >= stops[i][0] && t < stops[i + 1][0]) {
+          const f = (t - stops[i][0]) / (stops[i + 1][0] - stops[i][0]);
+          const a = stops[i][1], b = stops[i + 1][1];
+          return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+        }
+      }
+      return [14, 14, 38];
+    }
+    const night = () => gameMin < 400 || gameMin > 1140;
+
+    // ═══════════════════════════════════════════════
+    // WORLD
+    // ═══════════════════════════════════════════════
+    const WORLD_PX = 2400; // total world width in px
+    const GY = () => H * 0.63;  // ground Y in screen space (fixed)
+
+    // Camera
+    let camX = 0;
+
+    // World objects (x = world px position)
+    const objects = [
+      { id: 'about', x: 280, label: 'HOME' },
+      { id: 'projects', x: 780, label: 'PROJECTS' },
+      { id: 'skills', x: 1320, label: 'SKILLS' },
+      { id: 'contact', x: 1840, label: 'CONTACT' },
+    ];
+
+    const decoTrees = [60, 500, 660, 1060, 1560, 1720, 2200, 2340];
+    const flowers = [140, 320, 440, 560, 700, 890, 1100, 1200, 1380, 1500, 1650, 1790, 1950, 2100];
+    const decoRocks = [420, 920, 1480, 2080];
+
+    // Stars
+    const STARS = Array.from({ length: 130 }, () => ({
+      wx: Math.random() * WORLD_PX,
+      y: 10 + Math.random() * H * 0.52,
+      r: Math.random() < 0.55 ? 1 : 2,
+      tw: Math.random() * Math.PI * 2,
+    }));
+
+    // Particles (leaves/petals)
+    const particles = [];
+
+    // ═══════════════════════════════════════════════
+    // PLAYER
+    // ═══════════════════════════════════════════════
+    const player = {
+      x: 160, y: 0, vy: 0, vx: 0,
+      dir: 1, walking: false,
+      w: 24, h: 36,
+    };
+    player.y = GY() - player.h;
+
+    const GRAVITY = 0.55;
+    const JUMP_FORCE = -12;
+    const MOVE_SPD = 4.5;
+
+    let dialogOpen = false;
+    let nearObj = null;
+    const keys = {};
+
+    window.addEventListener('keydown', e => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+      keys[e.key] = true;
+      if (e.key === 'e' || e.key === 'E') { dialogOpen ? closeDialog() : (nearObj && openSection(nearObj.id)); }
+      if (e.key === 'Escape') closeDialog();
+      if ((e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') && player.y >= GY() - player.h - 2)
+        player.vy = JUMP_FORCE;
+    });
+    window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+    // Cursor
+    const cursor = document.getElementById('custom-cursor');
+    window.addEventListener('mousemove', e => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top = e.clientY + 'px';
+    });
+
+    // ═══════════════════════════════════════════════
+    // DRAW HELPERS
+    // ═══════════════════════════════════════════════
+    const wx2sx = wx => Math.round(wx - camX);
+
+    function rect(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); }
+    function srect(x, y, w, h, col, t = 2) { ctx.strokeStyle = col; ctx.lineWidth = t; ctx.strokeRect(x + t / 2, y + t / 2, w - t, h - t); }
+
+    // ═══════════════════════════════════════════════
+    // SKY + CELESTIAL
+    // ═══════════════════════════════════════════════
+    function drawSky() {
+      const [r, g, b] = skyRGB();
+      ctx.fillStyle = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawStars() {
+      if (!night()) return;
+      const fade = gameMin < 420 ? Math.min(1, (420 - gameMin) / 60)
+        : gameMin > 1100 ? Math.min(1, (gameMin - 1100) / 60) : 1;
+      STARS.forEach(s => {
+        const sx = ((s.wx - camX * 0.25) % W + W) % W;
+        const a = fade * (0.4 + 0.55 * Math.abs(Math.sin(s.tw)));
+        ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
+        ctx.fillRect(sx, s.y, s.r, s.r);
+        s.tw += 0.018;
+      });
+    }
+
+    function drawSun(now) {
+      if (night()) return;
+      const prog = Math.max(0, Math.min(1, (gameMin - 380) / (1120 - 380)));
+      const sx = W * 0.08 + W * 0.84 * prog;
+      const sy = H * 0.22 - Math.sin(prog * Math.PI) * H * 0.13;
+      // glow
+      const grd = ctx.createRadialGradient(sx, sy, 0, sx, sy, 70);
+      grd.addColorStop(0, 'rgba(255,230,80,0.32)'); grd.addColorStop(1, 'rgba(255,230,80,0)');
+      ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(sx, sy, 70, 0, Math.PI * 2); ctx.fill();
+      rect(sx - 18, sy - 18, 36, 36, '#f8d060');
+      rect(sx - 12, sy - 22, 24, 4, '#f8d060'); rect(sx - 12, sy + 18, 24, 4, '#f8d060');
+      rect(sx - 22, sy - 12, 4, 24, '#f8d060'); rect(sx + 18, sy - 12, 4, 24, '#f8d060');
+      rect(sx - 14, sy - 14, 28, 28, '#ffe060');
+      rect(sx - 6, sy - 8, 12, 12, '#fff8a0');
+    }
+
+    function drawMoon() {
+      if (!night()) return;
+      const mx = (W * 0.75 + (gameMin < 400 ? (400 - gameMin) * 3 : (gameMin > 1100 ? (gameMin - 1100) * 3 : 0))) % W;
+      const my = H * 0.18;
+      ctx.fillStyle = '#e8e0a0'; ctx.beginPath(); ctx.arc(mx, my, 20, 0, Math.PI * 2); ctx.fill();
+      const [r, g, b] = skyRGB();
+      ctx.fillStyle = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+      ctx.beginPath(); ctx.arc(mx + 10, my - 4, 16, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawClouds(now) {
+      const defs = [{ ox: 0.05, sp: 0.012, sc: 1.0, y: 0.15 }, { ox: 0.30, sp: 0.009, sc: 0.8, y: 0.11 }, { ox: 0.58, sp: 0.015, sc: 1.1, y: 0.17 }, { ox: 0.80, sp: 0.011, sc: 0.9, y: 0.13 }];
+      const col = night() ? 'rgba(150,150,190,0.22)' : 'rgba(255,255,255,0.86)';
+      defs.forEach(d => {
+        const cx = ((d.ox * W + now * d.sp) % (W + 220) + W + 220) % (W + 220) - 110;
+        const cy = H * d.y;
+        const s = d.sc;
+        ctx.fillStyle = col;
+        [[0, 0, 50, 24], [32, -14, 40, 22], [-30, -10, 34, 20], [58, -10, 32, 20]].forEach(([dx, dy, cw, ch]) => {
+          ctx.fillRect(Math.round(cx + dx * s), Math.round(cy + dy * s), Math.round(cw * s), Math.round(ch * s));
+        });
+      });
+    }
+
+    // ═══════════════════════════════════════════════
+    // GROUND
+    // ═══════════════════════════════════════════════
+    function drawGround() {
+      const gy = GY();
+      rect(0, gy + 60, W, H, '#2e1508');
+      rect(0, gy + 30, W, 32, '#5c2e0e');
+      rect(0, gy + 8, W, 24, '#7a4020');
+      rect(0, gy + 2, W, 10, '#36821a');
+      rect(0, gy - 4, W, 10, '#4ab828');
+      rect(0, gy - 4, W, 3, '#6ad83a');
+      // tufts
+      ctx.fillStyle = '#6ad83a';
+      for (let i = 0; i < 80; i++) {
+        const wx = (i * 71 + 22) % (WORLD_PX);
+        const sx = wx2sx(wx); if (sx < -10 || sx > W + 10) continue;
+        ctx.fillRect(sx, Math.round(gy - 7), 3, 4);
+        ctx.fillRect(sx + 8, Math.round(gy - 9), 3, 6);
+        ctx.fillRect(sx + 16, Math.round(gy - 6), 3, 3);
+      }
+    }
+
+    function drawPath() {
+      const gy = GY();
+      ctx.fillStyle = '#9a7235';
+      for (let wx = 0; wx < WORLD_PX; wx += 56) {
+        const sx = wx2sx(wx); if (sx < -60 || sx > W + 60) continue;
+        ctx.fillRect(sx, Math.round(gy + 2), 44, 6);
+      }
+    }
+
+    function drawFence() {
+      const gy = GY();
+      for (let i = 0; i < 60; i++) {
+        const wx = i * 80;
+        const sx = wx2sx(wx); if (sx < -50 || sx > W + 50) continue;
+        rect(sx, Math.round(gy - 24), 8, 26, '#c89040');
+        rect(sx, Math.round(gy - 24), 3, 26, '#a07028');
+        rect(sx - 1, Math.round(gy - 26), 10, 4, '#d4aa58');
+        // horizontal rails
+        rect(sx + 8, Math.round(gy - 20), 80, 4, '#b08030');
+        rect(sx + 8, Math.round(gy - 10), 80, 4, '#b08030');
+      }
+    }
+
+    // ═══════════════════════════════════════════════
+    // DECORATIONS
+    // ═══════════════════════════════════════════════
+    function drawTree(sx, gy) {
+      const y = Math.round(gy);
+      rect(sx - 10, y + 2, 40, 6, 'rgba(0,0,0,0.16)');
+      rect(sx + 9, y - 30, 8, 32, '#7a5230'); rect(sx + 9, y - 30, 3, 32, '#5c3a1e');
+      rect(sx - 2, y - 62, 28, 24, '#28881a'); rect(sx + 0, y - 76, 24, 20, '#32a020'); rect(sx + 2, y - 88, 20, 18, '#3aba28');
+      rect(sx + 2, y - 62, 24, 10, '#3cb428'); rect(sx + 4, y - 76, 18, 10, '#48cc34'); rect(sx + 6, y - 88, 14, 10, '#50dc3c');
+      rect(sx + 4, y - 64, 8, 5, '#72f050'); rect(sx + 5, y - 77, 5, 4, '#60e040');
+    }
+
+    function drawRock(sx, gy) {
+      const y = Math.round(gy);
+      rect(sx + 2, y + 2, 36, 6, 'rgba(0,0,0,0.14)');
+      rect(sx + 4, y - 6, 30, 18, '#888'); rect(sx, y + 4, 38, 10, '#888');
+      rect(sx + 2, y - 6, 22, 10, '#aaa'); rect(sx + 4, y - 4, 10, 6, '#ccc');
+      rect(sx + 36, y + 4, 4, 8, '#777');
+    }
+
+    function drawFlower(sx, gy, col) {
+      const y = Math.round(gy);
+      ctx.fillStyle = '#50c830'; ctx.fillRect(sx + 3, y - 10, 2, 10);
+      ctx.fillStyle = col; ctx.fillRect(sx, y - 16, 8, 7);
+      ctx.fillStyle = '#fff'; ctx.fillRect(sx + 2, y - 14, 4, 3);
+    }
+
+    // ═══════════════════════════════════════════════
+    // WORLD OBJECTS
+    // ═══════════════════════════════════════════════
+    function drawHouse(sx, gy) {
+      const y = Math.round(gy); const near = nearObj && nearObj.id === 'about';
+      if (near) { srect(sx - 8, y - 142, 120, 148, 'rgba(248,216,112,0.75)', 3); }
+      rect(sx - 6, y + 2, 114, 8, 'rgba(0,0,0,0.16)');
+      // walls
+      rect(sx, y - 72, 104, 74, '#d4aa6a'); rect(sx, y - 72, 13, 74, '#b88a4e'); rect(sx + 91, y - 72, 13, 74, '#b88a4e');
+      // roof layers
+      rect(sx - 10, y - 88, 124, 20, '#b82820'); rect(sx - 6, y - 104, 116, 20, '#d82a20'); rect(sx, y - 118, 104, 18, '#e83030'); rect(sx + 6, y - 130, 92, 16, '#f04040');
+      rect(sx - 10, y - 68, 124, 4, '#901818');
+      // chimney
+      rect(sx + 72, y - 148, 18, 30, '#888'); rect(sx + 72, y - 148, 5, 30, '#666'); rect(sx + 70, y - 152, 22, 6, '#555');
+      // windows
+      [[10, 38], [68, 38]].forEach(([ox, oy]) => {
+        rect(sx + ox, y - oy - 24, 26, 22, '#1a3a5a');
+        rect(sx + ox + 2, y - oy - 22, 10, 9, 'rgba(160,220,255,0.65)');
+        rect(sx + ox + 14, y - oy - 22, 9, 18, 'rgba(200,240,255,0.3)');
+        rect(sx + ox - 1, y - oy - 25, 28, 3, '#8b5e3c'); rect(sx + ox - 1, y - oy - 2, 28, 2, '#8b5e3c');
+      });
+      // door
+      rect(sx + 42, y - 40, 20, 40, '#5c3010'); rect(sx + 42, y - 40, 7, 40, '#7a4820');
+      rect(sx + 59, y - 24, 4, 4, '#f8d870');
+      // sign
+      ctx.fillStyle = '#f8d870'; ctx.font = '7px "Press Start 2P"'; ctx.textAlign = 'center';
+      ctx.fillText('ABOUT', sx + 52, y - 46);
+      // flower boxes
+      [[6, 0], [82, 0]].forEach(([ox]) => {
+        rect(sx + ox, y - 16, 18, 8, '#7a4820');
+        rect(sx + ox + 2, y - 20, 4, 5, '#3cb428'); rect(sx + ox + 7, y - 22, 4, 7, '#48cc34'); rect(sx + ox + 12, y - 19, 4, 4, '#3cb428');
+        rect(sx + ox + 2, y - 22, 3, 3, '#f84040'); rect(sx + ox + 7, y - 24, 3, 3, '#f8d040'); rect(sx + ox + 12, y - 21, 3, 3, '#f860f8');
+      });
+    }
+
+    function drawCrops(sx, gy) {
+      const y = Math.round(gy); const near = nearObj && nearObj.id === 'projects';
+      if (near) { srect(sx - 6, y - 96, 162, 102, 'rgba(248,216,112,0.75)', 3); }
+      rect(sx - 6, y + 2, 162, 8, 'rgba(0,0,0,0.16)');
+      // tilled rows
+      for (let row = 0; row < 3; row++) {
+        const ry = y - 4 - row * 22;
+        rect(sx, ry - 2, 148, 10, '#5a3210');
+        for (let col = 0; col < 5; col++) {
+          const cx = sx + 14 + col * 26; const stage = (col + row * 2) % 4;
+          rect(cx - 4, ry - 8, 12, 7, '#7a4820');
+          if (stage === 0) { rect(cx, ry - 14, 4, 6, '#a8e840'); }
+          else if (stage === 1) { rect(cx - 1, ry - 20, 6, 12, '#60b830'); rect(cx - 4, ry - 24, 5, 9, '#48a020'); rect(cx + 3, ry - 22, 5, 8, '#50b028'); }
+          else if (stage === 2) { rect(cx - 2, ry - 28, 8, 18, '#40a020'); rect(cx - 5, ry - 30, 6, 12, '#58d830'); rect(cx + 3, ry - 28, 6, 10, '#4cc028'); rect(cx - 1, ry - 32, 6, 6, '#f8d040'); }
+          else { rect(cx - 2, ry - 32, 8, 22, '#2a8810'); rect(cx - 1, ry - 36, 6, 8, '#f84040'); rect(cx, ry - 36, 3, 4, '#f86060'); }
+        }
+      }
+      // scarecrow
+      rect(sx + 128, y - 62, 8, 52, '#c89848'); rect(sx + 118, y - 46, 28, 8, '#c89848');
+      rect(sx + 124, y - 76, 16, 18, '#d4b060');
+      rect(sx + 116, y - 86, 28, 12, '#e83020'); rect(sx + 120, y - 86, 10, 12, '#b82010');
+      rect(sx + 126, y - 72, 3, 3, '#000'); rect(sx + 133, y - 72, 3, 3, '#000'); rect(sx + 125, y - 65, 8, 3, '#e83020');
+      // label
+      ctx.fillStyle = '#f8d870'; ctx.font = '7px "Press Start 2P"'; ctx.textAlign = 'center';
+      ctx.fillText('PROJECTS', sx + 74, y - 72);
+    }
+
+    function drawSkillTree(sx, gy) {
+      const y = Math.round(gy); const near = nearObj && nearObj.id === 'skills';
+      if (near) { srect(sx - 10, y - 106, 80, 114, 'rgba(248,216,112,0.75)', 3); }
+      rect(sx - 4, y + 2, 66, 8, 'rgba(0,0,0,0.15)');
+      rect(sx + 22, y - 90, 14, 92, '#7a5230'); rect(sx + 22, y - 90, 4, 92, '#5c3a1e');
+      const leaves = [['#1a7a10', 0, 0, 62, 44], ['#228c18', 8, -26, 46, 34], ['#2aaa1e', 14, -48, 34, 30], ['#36c028', 18, -66, 26, 24], ['#48d830', 20, -78, 20, 18]];
+      leaves.forEach(([col, dx, dy, cw, ch]) => rect(sx + dx, y + dy, cw, ch, col));
+      rect(sx + 10, y - 4, 18, 8, '#60f040'); rect(sx + 15, y - 30, 12, 6, '#60f040');
+      // skill badge icons on tree
+      const badges = [{ bx: sx + 2, by: y - 32, col: '#4488ff', t: 'PY' }, { bx: sx + 38, by: y - 26, col: '#f0d040', t: 'JS' }, { bx: sx + 14, by: y - 58, col: '#dd5522', t: 'JV' }, { bx: sx + 30, by: y - 52, col: '#22c0a0', t: 'SQ' }];
+      badges.forEach(b => { rect(b.bx, b.by, 16, 13, b.col); rect(b.bx, b.by, 4, 13, 'rgba(0,0,0,0.4)'); ctx.fillStyle = '#fff'; ctx.font = '6px "Press Start 2P"'; ctx.textAlign = 'left'; ctx.fillText(b.t, b.bx + 2, b.by + 10); });
+      ctx.fillStyle = '#f8d870'; ctx.font = '7px "Press Start 2P"'; ctx.textAlign = 'center';
+      ctx.fillText('SKILLS', sx + 30, y - 94);
+    }
+
+    function drawMailbox(sx, gy) {
+      const y = Math.round(gy); const near = nearObj && nearObj.id === 'contact';
+      if (near) { srect(sx - 10, y - 102, 72, 110, 'rgba(248,216,112,0.75)', 3); }
+      rect(sx - 6, y + 2, 64, 8, 'rgba(0,0,0,0.15)');
+      rect(sx + 14, y - 58, 8, 58, '#7a5230'); rect(sx + 14, y - 58, 3, 58, '#5c3a1e');
+      rect(sx + 2, y - 78, 46, 28, '#2858c8'); rect(sx + 2, y - 78, 9, 28, '#1a3ea8');
+      [0, 2, 4, 4].forEach((inset, i) => rect(sx + 2 + inset, y - 86 + i * 2, 46 - inset * 2, 4, '#2858c8'));
+      rect(sx + 8, y - 66, 32, 5, '#1a2870');
+      rect(sx + 48, y - 78, 4, 22, '#e03020'); rect(sx + 48, y - 78, 16, 12, '#e03020'); rect(sx + 50, y - 78, 12, 12, '#cc1a10');
+      rect(sx + 12, y - 62, 22, 14, '#fff');
+      ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(sx + 12, y - 62); ctx.lineTo(sx + 23, y - 55); ctx.lineTo(sx + 34, y - 62); ctx.stroke();
+      ctx.fillStyle = '#f8d870'; ctx.font = '7px "Press Start 2P"'; ctx.textAlign = 'center';
+      ctx.fillText('CONTACT', sx + 26, y - 94);
+    }
+
+    // Water pond between crops + skills
+    function drawPond(sx, gy, now) {
+      const y = Math.round(gy); const wave = Math.sin(now * 0.0022) * 2;
+      rect(sx, y - 14, 100, 18, '#1840a8');
+      rect(sx + 4, y - 18 + wave, 92, 12, '#2860d8');
+      rect(sx + 8, y - 20 + wave, 34, 6, '#5890f8');
+      rect(sx + 10, y - 20 + wave, 12, 3, 'rgba(255,255,255,0.45)');
+      [sx + 6, sx + 84, sx + 22].forEach(rx => { rect(rx, y - 40, 4, 28, '#3a8820'); rect(rx + 1, y - 52, 5, 16, '#6a4020'); });
+    }
+
+    // ═══════════════════════════════════════════════
+    // PLAYER
+    // ═══════════════════════════════════════════════
+    function drawPlayer(now) {
+      const sx = Math.round(player.x - camX - player.w / 2);
+      const sy = Math.round(player.y);
+      const walk = player.walking && Math.floor(now / 200) % 2 === 0;
+      const bx = sx + (player.dir < 0 ? 2 : 0);
+
+      rect(bx - 4, Math.round(GY()) - 2, player.w + 8, 6, 'rgba(0,0,0,0.20)');
+
+      // legs
+      ctx.fillStyle = '#3860c8';
+      if (walk) { ctx.fillRect(bx + 3, sy + 22, 8, 12); ctx.fillRect(bx + 13, sy + 18, 8, 16); }
+      else { ctx.fillRect(bx + 3, sy + 22, 8, 14); ctx.fillRect(bx + 13, sy + 22, 8, 14); }
+      // shoes
+      ctx.fillStyle = '#1a1a3a';
+      if (walk) { ctx.fillRect(bx + 2, sy + 34, 10, 4); ctx.fillRect(bx + 12, sy + 32, 10, 4); }
+      else { ctx.fillRect(bx + 2, sy + 34, 10, 4); ctx.fillRect(bx + 12, sy + 34, 10, 4); }
+      // shirt
+      rect(bx + 2, sy + 10, 20, 14, '#e05030');
+      // arms
+      ctx.fillStyle = '#e05030';
+      if (walk) { ctx.fillRect(bx - 3, sy + 10, 6, 10); ctx.fillRect(bx + 21, sy + 14, 6, 10); }
+      else { ctx.fillRect(bx - 2, sy + 10, 6, 12); ctx.fillRect(bx + 20, sy + 10, 6, 12); }
+      // hands
+      ctx.fillStyle = '#f0b890';
+      ctx.fillRect(bx - 2, sy + 20, 6, 6); ctx.fillRect(bx + 20, sy + 20, 6, 6);
+      // head
+      rect(bx + 2, sy - 2, 20, 16, '#f0b890');
+      // hair
+      rect(bx, sy - 8, 24, 12, '#1a1a1a');
+      rect(bx + 4, sy - 14, 16, 10, '#1a1a1a');
+      // hat band
+      rect(bx, sy - 4, 24, 3, '#c88020');
+      // eyes
+      ctx.fillStyle = '#1a1a1a';
+      if (player.dir > 0) { ctx.fillRect(bx + 13, sy + 4, 3, 3); ctx.fillRect(bx + 17, sy + 4, 3, 3); }
+      else { ctx.fillRect(bx + 4, sy + 4, 3, 3); ctx.fillRect(bx + 8, sy + 4, 3, 3); }
+      // name tag
+      rect(bx - 4, sy - 30, 32, 13, 'rgba(10,10,30,0.82)');
+      ctx.fillStyle = '#f8d870'; ctx.font = '7px "Press Start 2P"'; ctx.textAlign = 'center';
+      ctx.fillText('Nick', bx + 12, sy - 21);
+    }
+
+    // ═══════════════════════════════════════════════
+    // PARTICLES
+    // ═══════════════════════════════════════════════
+    const PETAL_COLS = ['#3cb428', '#52c234', '#f8c840', '#e84040', '#f860f8', '#78d040'];
+    function updateParticles() {
+      if (Math.random() < 0.04) {
+        particles.push({
+          wx: camX + Math.random() * W, y: Math.random() * H * 0.45,
+          vx: (Math.random() - 0.5) * 0.9, vy: 0.4 + Math.random() * 0.9,
+          col: PETAL_COLS[Math.floor(Math.random() * PETAL_COLS.length)],
+          life: 1, decay: 0.002 + Math.random() * 0.003, sz: 3 + Math.floor(Math.random() * 4)
+        });
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.wx += p.vx; p.y += p.vy; p.life -= p.decay;
+        if (p.life <= 0 || p.y > H) { particles.splice(i, 1); continue; }
+        const sx = wx2sx(p.wx);
+        if (sx < 0 || sx > W) continue;
+        ctx.globalAlpha = p.life * 0.85;
+        ctx.fillStyle = p.col;
+        ctx.fillRect(Math.round(sx), Math.round(p.y), p.sz, p.sz);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // ═══════════════════════════════════════════════
+    // UPDATE
+    // ═══════════════════════════════════════════════
+    function update() {
+      if (!dialogOpen) {
+        if (keys['ArrowLeft'] || keys['a'] || keys['A']) { player.vx = -MOVE_SPD; player.dir = -1; player.walking = true; }
+        else if (keys['ArrowRight'] || keys['d'] || keys['D']) { player.vx = MOVE_SPD; player.dir = 1; player.walking = true; }
+        else { player.vx *= 0.65; player.walking = Math.abs(player.vx) > 0.5; }
+      } else {
+        player.vx *= 0.65; player.walking = false;
+      }
+
+      player.x += player.vx;
+      player.vy += GRAVITY; player.y += player.vy;
+      const gnd = GY() - player.h;
+      if (player.y >= gnd) { player.y = gnd; player.vy = 0; }
+      player.x = Math.max(10, Math.min(WORLD_PX - 10, player.x));
+
+      // camera snaps instantly so player visually moves
+      camX = player.x - W / 2;
+      camX = Math.max(0, Math.min(WORLD_PX - W, camX));
+
+      // camera
+      const targetCam = player.x - W / 2;
+      camX += (targetCam - camX) * 0.08;
+      camX = Math.max(0, Math.min(WORLD_PX - W, camX));
+
+      // proximity
+      nearObj = null;
+      objects.forEach(obj => { if (Math.abs(player.x - obj.x) < 130) nearObj = obj; });
+
+      const prompt = document.getElementById('interact-prompt');
+      if (nearObj && !dialogOpen) { prompt.classList.add('show'); prompt.textContent = `[ E ] ${nearObj.label}`; cursor.classList.add('interact'); }
+      else { prompt.classList.remove('show'); cursor.classList.remove('interact'); }
+    }
+
+    // ═══════════════════════════════════════════════
+    // RENDER
+    // ═══════════════════════════════════════════════
+    function render(now) {
+      ctx.clearRect(0, 0, W, H);
+      const gy = GY();
+
+      drawSky();
+      drawStars();
+      drawMoon();
+      drawSun(now);
+      drawClouds(now);
+
+      // bg trees (parallax feel)
+      decoTrees.forEach(wx => { const sx = wx2sx(wx); if (sx > -120 && sx < W + 120) drawTree(sx, gy); });
+
+      drawPond(Math.round(wx2sx(1060)), gy, now);
+
+      drawGround();
+      drawPath();
+      drawFence();
+
+      const fcols = ['#f84040', '#f8c840', '#f860f8', '#78e040', '#f8a040'];
+      flowers.forEach((wx, i) => { const sx = wx2sx(wx); if (sx > -20 && sx < W + 20) drawFlower(sx, gy, fcols[i % 5]); });
+
+      decoRocks.forEach(wx => { const sx = wx2sx(wx); if (sx > -50 && sx < W + 50) drawRock(sx, gy); });
+
+      drawHouse(Math.round(wx2sx(220)), gy);
+      drawCrops(Math.round(wx2sx(680)), gy);
+      drawSkillTree(Math.round(wx2sx(1280)), gy);
+      drawMailbox(Math.round(wx2sx(1790)), gy);
+
+      drawPlayer(now);
+      updateParticles();
+    }
+
+    // ═══════════════════════════════════════════════
+    // LOOP
+    // ═══════════════════════════════════════════════
+    function loop(now) {
+      tickTime(now);
+      update();
+      render(now);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(t => { lastT = t; loop(t); });
+
+    // ═══════════════════════════════════════════════
+    // MOBILE TOUCH
+    // ═══════════════════════════════════════════════
+    let touchSX = null, touchJumpY = null;
+    window.addEventListener('touchstart', e => {
+      touchSX = e.touches[0].clientX;
+      touchJumpY = e.touches[0].clientY;
+      cursor.style.left = e.touches[0].clientX + 'px';
+      cursor.style.top = e.touches[0].clientY + 'px';
+    }, { passive: true });
+    window.addEventListener('touchmove', e => {
+      const dx = e.touches[0].clientX - touchSX;
+      keys['ArrowRight'] = dx > 15; keys['ArrowLeft'] = dx < -15;
+      cursor.style.left = e.touches[0].clientX + 'px';
+      cursor.style.top = e.touches[0].clientY + 'px';
+    }, { passive: true });
+    window.addEventListener('touchend', () => { keys['ArrowLeft'] = keys['ArrowRight'] = false; }, { passive: true });
+  </script>
+</body>
+
+</html>
