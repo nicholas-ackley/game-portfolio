@@ -350,10 +350,49 @@
     // ═══════════════════════════════════════════════
     // DIALOGUE DATA
     // ═══════════════════════════════════════════════
+    function buildAboutHTML() {
+      return `
+        <div style="font-family:'VT323',monospace;font-size:21px;color:#f0f0f0;line-height:1.7;">
+          <span style="color:#f8d870;">Hey! I'm Nick</span> — CS undergrad at UT Dallas,
+          graduating Dec 2026.<br><br>
+
+          Previously interned as a <span style="color:#f8d870;">Data Engineer @ McKesson</span>
+          and <span style="color:#f8d870;">SWE @ Traver Connect</span>.<br><br>
+
+          Currently building <span style="color:#f8d870;">Skybloom</span> — a 2D exploration
+          game made from scratch in Godot.<br><br>
+
+          <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;">
+            <a href="nicks_resume.pdf" download="Nick_Ackley_Resume.pdf" style="text-decoration:none;">
+              <div style="border:2px solid #f8d870;padding:8px 16px;color:#f8d870;font-family:'Press Start 2P',monospace;font-size:6px;cursor:pointer;letter-spacing:1px;"
+                onmouseover="this.style.background='rgba(248,216,112,0.2)'"
+                onmouseout="this.style.background='transparent'">
+                📄 RESUME
+              </div>
+            </a>
+            <a href="https://github.com/nicholas-ackley" target="_blank" style="text-decoration:none;">
+              <div style="border:2px solid #f8d870;padding:8px 16px;color:#f8d870;font-family:'Press Start 2P',monospace;font-size:6px;cursor:pointer;letter-spacing:1px;"
+                onmouseover="this.style.background='rgba(248,216,112,0.2)'"
+                onmouseout="this.style.background='transparent'">
+                🐙 GITHUB
+              </div>
+            </a>
+            <a href="https://www.linkedin.com/in/nicholas-ackley/" target="_blank" style="text-decoration:none;">
+              <div style="border:2px solid #f8d870;padding:8px 16px;color:#f8d870;font-family:'Press Start 2P',monospace;font-size:6px;cursor:pointer;letter-spacing:1px;"
+                onmouseover="this.style.background='rgba(248,216,112,0.2)'"
+                onmouseout="this.style.background='transparent'">
+                💼 LINKEDIN
+              </div>
+            </a>
+          </div>
+        </div>
+      `;
+    }
     const DIALOGUES = {
       about: {
         title: '👤  NICK — ABOUT ME', icon: '🌾',
-        text: `Hi! I'm Nick, a CS undergrad at UT Dallas\n(project Grad Dec. 2026).\n\nI've interned @ McKesson \nwhere I optimized backend services to process and manage healthcare datasets. \nSWE @ Traver Connect \nDeveloped responsive frontend features using React to display lead and appointment data through interactive dashboards. `
+        html: true,
+        text: ''
       },
       projects: {
         title: '🗂  PROJECTS', icon: '⚙',
@@ -367,16 +406,22 @@
       contact: {
         title: '✉  CONTACT NICK', icon: '📬',
         text: `I'm actively seeking SWE internships\nfor Summer 2026!\n\n📧  nya210002@utdallas.edu\n💼  https://www.linkedin.com/in/nicholas-ackley/\n🐙  https://github.com/nicholas-ackley\n\nOpen to full-time roles starting late 2026.`
-      }
+      },
+      chest: {
+        title: '💰  TREASURE CHEST', icon: '📄',
+        html: true,
+        text: ''
+      },
     };
 
     function openSection(id) {
       const d = DIALOGUES[id];
-      if (!d) return;
-      document.getElementById('dialog-title').textContent = d.title;
-      document.getElementById('dialog-icon').textContent = d.icon;
       if (id === 'projects') {
         document.getElementById('dialog-body').innerHTML = buildProjectsHTML();
+      } else if (id === 'chest') {
+        document.getElementById('dialog-body').innerHTML = buildChestHTML();
+      } else if (id === 'about') {
+        document.getElementById('dialog-body').innerHTML = buildAboutHTML();
       } else {
         document.getElementById('dialog-body').innerHTML = d.text.replace(/\n/g, '<br>');
       }
@@ -399,6 +444,30 @@
     </div>
   `).join('');
       return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${cards}</div>`;
+    }
+    function buildChestHTML() {
+      return `
+        <div style="text-align:center;padding:10px 0;">
+          <div style="font-family:'VT323',monospace;font-size:26px;color:#f8d870;margin-bottom:16px;">
+            ✨ You found Nick's Resume! ✨
+          </div>
+          <div style="font-family:'VT323',monospace;font-size:20px;color:#f0f0f0;margin-bottom:20px;line-height:1.6;">
+            This chest contains the sacred scroll<br>
+            of Nick's professional experience.<br>
+            Take it — you've earned it, traveler.
+          </div>
+          <a href="nicks_resume.pdf" download="nicks_resume.pdf" style="text-decoration:none;">
+            <div style="display:inline-block;border:2px solid #f8d870;padding:12px 28px;background:rgba(248,216,112,0.12);color:#f8d870;font-family:'Press Start 2P',monospace;font-size:8px;cursor:pointer;letter-spacing:1px;"
+              onmouseover="this.style.background='rgba(248,216,112,0.28)'"
+              onmouseout="this.style.background='rgba(248,216,112,0.12)'">
+              [ DOWNLOAD RESUME ]
+            </div>
+          </a>
+          <div style="font-family:'VT323',monospace;font-size:15px;color:#666;margin-top:14px;">
+            nya210002@utdallas.edu
+          </div>
+        </div>
+      `;
     }
     function closeDialog() {
       document.getElementById('dialog').classList.remove('show');
@@ -463,6 +532,7 @@
       { id: 'projects', x: 780, label: 'PROJECTS' },
       { id: 'skills', x: 1320, label: 'SKILLS' },
       { id: 'contact', x: 1840, label: 'CONTACT' },
+      { id: 'chest', x: 1000, label: 'RESUME' },
     ];
 
     const decoTrees = [60, 500, 660, 1060, 1560, 1720, 2200, 2340];
@@ -765,6 +835,52 @@
     // ═══════════════════════════════════════════════
     // PLAYER
     // ═══════════════════════════════════════════════
+    function drawChest(now) {
+      const wx = 1000;
+      const sx = Math.round(wx2sx(wx));
+      if (sx < -80 || sx > W + 80) return;
+      const gy = Math.round(GY());
+      const near = nearObj && nearObj.id === 'chest';
+      const bounce = near ? Math.sin(now * 0.008) * 3 : 0;
+      const y = gy - bounce;
+
+      rect(sx - 4, gy + 2, 56, 8, 'rgba(0,0,0,0.2)');
+      // body
+      rect(sx, y - 32, 48, 32, '#8b4a10');
+      rect(sx, y - 32, 8, 32, '#6a3208');
+      rect(sx + 40, y - 32, 8, 32, '#6a3208');
+      // lid
+      rect(sx - 2, y - 44, 52, 16, '#a05a18');
+      rect(sx - 2, y - 44, 8, 16, '#7a4010');
+      rect(sx + 46, y - 44, 8, 16, '#7a4010');
+      // lid arc
+      rect(sx + 4, y - 50, 40, 8, '#a05a18');
+      rect(sx + 8, y - 54, 32, 6, '#b06820');
+      rect(sx + 12, y - 58, 24, 6, '#b06820');
+      // metal band
+      rect(sx - 2, y - 32, 52, 5, '#c8a030');
+      rect(sx - 2, y - 27, 52, 2, '#f8d060');
+      // lock
+      rect(sx + 18, y - 36, 12, 10, '#f8d060');
+      rect(sx + 20, y - 42, 8, 8, '#f8d060');
+      rect(sx + 22, y - 44, 4, 4, '#c8a030');
+      rect(sx + 21, y - 34, 6, 6, '#c8a030');
+      // glow + sparkles if near
+      if (near) {
+        ctx.strokeStyle = 'rgba(248,216,112,0.8)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx - 6, y - 62, 60, 68);
+        const sp = Math.floor(now / 300) % 4;
+        ctx.fillStyle = '#f8d870';
+        [[sx - 8, y - 55], [sx + 54, y - 40], [sx + 22, y - 66], [sx + 8, y - 48]].forEach(([px, py], i) => {
+          if (i === sp) { ctx.fillRect(px, py, 4, 4); ctx.fillRect(px + 2, py - 2, 2, 2); }
+        });
+      }
+      // label
+      ctx.fillStyle = near ? '#f8d870' : '#c8a030';
+      ctx.font = '7px "Press Start 2P"'; ctx.textAlign = 'center';
+      ctx.fillText('RESUME', sx + 24, y - 66);
+    }
     function drawPlayer(now) {
       const sx = Math.round(player.x - camX - player.w / 2);
       const sy = Math.round(player.y);
@@ -901,6 +1017,7 @@
       drawSkillTree(Math.round(wx2sx(1280)), gy);
       drawMailbox(Math.round(wx2sx(1790)), gy);
 
+      drawChest(now);
       drawPlayer(now);
       updateParticles();
     }
